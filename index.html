@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FRAMECHECK · 直播电商视频查重平台</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4fa;--bg2:#ffffff;--bg3:#f7f9fc;--bg4:#eef2f8;
+  --border:#dde3ee;--border2:#c8d0e0;
+  --text:#1a2035;--text2:#4a5578;--text3:#8892aa;
+  --accent:#1e6ef5;--accent2:#6c47f0;--accent-light:#e8f0fe;
+  --green:#0a9e6e;--green-bg:#e6f7f2;
+  --yellow:#c47d00;--yellow-bg:#fff8e6;
+  --red:#d93025;--red-bg:#fde8e7;
+  --shadow:0 2px 8px rgba(30,50,100,.08);
+  --shadow-lg:0 8px 32px rgba(30,50,100,.13);
+  --sans:'Noto Sans SC',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.hdr{display:flex;align-items:center;height:56px;min-height:56px;background:var(--bg2);border-bottom:2px solid var(--accent);box-shadow:var(--shadow);flex-shrink:0;z-index:10}
+.logo-block{display:flex;align-items:center;gap:10px;padding:0 24px;border-right:1px solid var(--border);height:100%}
+.logo-mark{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.logo-name{font-size:15px;font-weight:900;letter-spacing:.5px}
+.logo-ver{font-size:10px;color:var(--text3);margin-top:1px}
+.nav-tabs{display:flex;height:100%}
+.ntab{display:flex;align-items:center;gap:7px;padding:0 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:var(--sans);border-right:1px solid var(--border);transition:all .18s;position:relative;white-space:nowrap}
+.ntab:hover{color:var(--accent);background:var(--accent-light)}
+.ntab.on{color:var(--accent);background:var(--accent-light);font-weight:700}
+.ntab.on::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:var(--accent)}
+.hdr-actions{display:flex;align-items:center;gap:8px;margin-left:auto;padding:0 20px}
+.hdr-btn{padding:7px 14px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--sans);transition:all .18s;border:1px solid var(--border2);background:var(--bg3);color:var(--text2)}
+.hdr-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.hdr-btn.danger:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.sync-badge{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;background:var(--green-bg);color:var(--green);border:1px solid #a7e8d5}
+.sync-badge.syncing{background:var(--accent-light);color:var(--accent);border-color:#c5d8fd;animation:syncPulse 1.5s infinite}
+.sync-badge.error{background:var(--red-bg);color:var(--red);border-color:#f5c6c3}
+@keyframes syncPulse{0%,100%{opacity:1}50%{opacity:.6}}
+.kpi-bar{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border);min-height:62px;flex-shrink:0;background:var(--bg2)}
+.kpi{display:flex;align-items:center;gap:12px;padding:0 20px;border-right:1px solid var(--border)}
+.kpi:last-child{border-right:none}
+.kpi-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.kv{font-size:21px;font-weight:900;line-height:1;transition:color .3s}
+.ku{font-size:11px;color:var(--text3);margin-left:2px}
+.kl{font-size:11px;color:var(--text3);margin-top:2px}
+.progbar{display:none;align-items:center;gap:12px;padding:8px 24px;font-size:13px;color:var(--accent);background:var(--accent-light);border-bottom:1px solid #c5d8fd;flex-shrink:0;font-weight:500}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 1s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.ptrack{flex:1;max-width:280px;height:4px;background:#c5d8fd;border-radius:2px;overflow:hidden}
+.pfill{height:100%;background:var(--accent);border-radius:2px;transition:width .25s}
+.ppct{font-size:12px;color:var(--accent);min-width:36px;font-weight:700}
+.batch-bar{display:none;align-items:center;gap:10px;padding:8px 20px;background:#fff3cd;border-bottom:1px solid #ffc107;flex-shrink:0}
+.batch-info{font-size:13px;font-weight:700;color:#856404}
+.batch-btn{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid;font-family:var(--sans);transition:all .15s;font-weight:500}
+.batch-btn.del{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.batch-btn.del:hover{background:var(--red);color:#fff}
+.batch-btn.move{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.batch-btn.move:hover{background:var(--accent);color:#fff}
+.batch-btn.cancel{border-color:var(--border2);color:var(--text2);background:#fff}
+.batch-sep{width:1px;height:22px;background:var(--border2)}
+.batch-move-sel{background:#fff;border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:6px 10px;font-size:12px;font-family:var(--sans);outline:none;cursor:pointer}
+.main{display:flex;flex:1;overflow:hidden}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.dpanel{width:340px;min-width:340px;border-left:1px solid var(--border);background:var(--bg2);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:-4px 0 16px rgba(30,50,100,.06)}
+.lib-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.lib-title{font-size:16px;font-weight:700}
+.add-editor-btn{display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;border:2px dashed var(--border2);background:transparent;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .2s}
+.add-editor-btn:hover{border-color:var(--accent);background:var(--accent-light)}
+.editor-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.elib-card{background:var(--bg2);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;transition:all .2s;box-shadow:var(--shadow)}
+.elib-card:hover{box-shadow:var(--shadow-lg);border-color:var(--border2)}
+.elib-card-hdr{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.elib-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;flex-shrink:0}
+.elib-name{font-size:15px;font-weight:700}
+.elib-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.elib-dup-badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-left:auto}
+.elib-del{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.elib-del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.elib-thumbs{display:flex;flex-wrap:wrap;gap:5px;padding:12px 12px 8px}
+.elib-thumb-wrap{position:relative;cursor:pointer;border-radius:6px;overflow:hidden;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.elib-thumb-img{width:64px;height:42px;object-fit:cover;display:block}
+.elib-thumb-ph{width:64px;height:42px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:16px}
+.elib-thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.elib-thumb-wrap:hover .elib-thumb-overlay{opacity:1}
+.elib-thumb-wrap.high-dup .elib-thumb-img{outline:2px solid var(--red)}
+.elib-thumb-wrap.high-dup::after{content:'⚠';position:absolute;top:2px;right:2px;font-size:9px;background:var(--red);border-radius:2px;padding:0 3px;line-height:15px;color:#fff;font-weight:700}
+.elib-thumb-sim{font-size:11px;font-weight:700;text-align:center;line-height:1.3;color:#fff}
+.elib-more{width:64px;height:42px;background:var(--bg4);border:1.5px dashed var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text3);cursor:pointer;transition:all .15s;flex-shrink:0}
+.elib-more:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.elib-upload{margin:0 12px 12px;border:2px dashed var(--border2);border-radius:8px;padding:12px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg3)}
+.elib-upload:hover,.elib-upload.drag{border-color:var(--accent);background:var(--accent-light)}
+.eu-text{font-size:12px;color:var(--text3);line-height:1.6}
+.eu-text strong{color:var(--text);font-weight:600}
+.eu-input{display:none}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tsel{background:#fff;border:1.5px solid var(--border2);border-radius:7px;color:var(--text);padding:7px 12px;font-size:13px;font-family:var(--sans);cursor:pointer;outline:none;transition:all .15s;font-weight:500}
+.tsel:hover,.tsel:focus{border-color:var(--accent)}
+.filter-chip{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--border2);background:#fff;color:var(--text2);font-family:var(--sans);transition:all .15s;white-space:nowrap}
+.filter-chip:hover{border-color:var(--accent);color:var(--accent)}
+.filter-chip.on{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tc{margin-left:auto;font-size:12px;color:var(--text3);white-space:nowrap;font-weight:500}
+.thead{display:grid;grid-template-columns:28px 52px 2fr 110px 100px 72px 72px 110px 34px;gap:8px;padding:6px 14px;font-size:11px;color:var(--text3);font-weight:700;letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}
+.irow{display:grid;grid-template-columns:28px 52px 2fr 110px 100px 72px 72px 110px 34px;gap:8px;padding:10px 14px;margin-bottom:5px;background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;align-items:center;cursor:pointer;transition:all .18s;position:relative}
+.irow:hover{background:var(--bg3);border-color:var(--border2);box-shadow:var(--shadow)}
+.irow.sel{border-color:var(--accent)!important;background:var(--accent-light)!important}
+.irow.checked{border-color:#ffc107!important;background:#fff8e1!important}
+.irow.high-dup-row{border-color:#f5c6c3!important;background:var(--red-bg)!important}
+.irow.high-dup-row::before{content:'';position:absolute;left:0;top:2px;bottom:2px;width:3px;background:var(--red);border-radius:3px}
+.row-cb{width:16px;height:16px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;margin:auto}
+.thumb{width:50px;height:33px;border-radius:5px;object-fit:cover;border:1px solid var(--border);display:block}
+.thumb-ph{width:50px;height:33px;border-radius:5px;background:var(--bg4);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px}
+.thumb.flagged{outline:2px solid var(--red)}
+.vt{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.vm{font-size:11px;color:var(--text3)}
+.sval{font-size:18px;font-weight:900;line-height:1}
+.badge{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700}
+.editor-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;max-width:106px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.delbtn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.delbtn:hover{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.dg-header{display:flex;align-items:center;gap:10px;margin-bottom:7px;padding:0 2px}
+.dg-date{font-size:12px;font-weight:700;color:var(--text2)}
+.dg-line{flex:1;height:1px;background:var(--border)}
+.dg-count{font-size:11px;color:var(--text3);background:var(--bg4);border:1px solid var(--border);padding:1px 8px;border-radius:10px;font-weight:600}
+.dg-dup-warn{font-size:11px;color:var(--red);font-weight:700}
+.date-group{margin-bottom:16px}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.rcard{background:var(--bg2);border:1.5px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.rcard.full{grid-column:1/-1}
+.rcard-title{font-size:11px;color:var(--text3);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px}
+.rcard-big{font-size:36px;font-weight:900;margin-bottom:4px;line-height:1}
+.rcard-sub{font-size:12px;color:var(--text3);font-weight:500}
+.editor-rank{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.editor-rank:last-child{border-bottom:none}
+.er-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0}
+.er-name{font-size:13px;font-weight:700;flex:1}
+.er-val{font-size:14px;font-weight:900;min-width:36px;text-align:right}
+.dup-alert{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--red-bg);border:1.5px solid #f5c6c3;border-radius:8px;cursor:pointer;transition:all .15s;margin-bottom:6px}
+.dup-alert:hover{background:#fbd7d5;border-color:var(--red)}
+.da-thumb{width:46px;height:30px;border-radius:5px;object-fit:cover;flex-shrink:0}
+.da-thumb-ph{width:46px;height:30px;border-radius:5px;background:var(--bg4);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+.da-name{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.da-sim{font-size:14px;font-weight:900;color:var(--red);min-width:36px;text-align:right}
+.mat-hint{font-size:12px;color:var(--text3);margin-bottom:12px;font-weight:500;background:var(--bg4);padding:8px 14px;border-radius:7px;border:1px solid var(--border)}
+.mat-wrap{overflow:auto;padding-bottom:20px}
+.mat-grid{display:inline-grid;gap:3px}
+.mcell{width:66px;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;color:#fff}
+.mcell:hover{transform:scale(1.08);z-index:1;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.mcell.high-dup-cell{outline:2px solid var(--red);z-index:1}
+.mleft{width:110px;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;height:36px;padding-right:6px;font-weight:600}
+.mtop{height:58px;display:flex;align-items:flex-end;padding-bottom:3px;font-size:10px;color:var(--text3);width:66px;overflow:hidden;white-space:nowrap;transform:rotate(-30deg) translateX(10px);transform-origin:bottom left;font-weight:600}
+.dp-title{font-size:13px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase}
+.dp-close{width:28px;height:28px;background:var(--bg4);border:1px solid var(--border);color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:all .15s}
+.dp-close:hover{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.dp-card{background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:14px}
+.dp-ct{font-size:11px;color:var(--text3);font-weight:700;margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase}
+.btrack{background:var(--border);border-radius:4px;height:7px;overflow:hidden}
+.bfill{height:100%;border-radius:4px;transition:width .5s}
+.dp-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--bg2);border:1.5px solid var(--border);border-radius:8px;margin-bottom:5px;cursor:pointer;transition:all .15s}
+.dp-item:hover{border-color:var(--accent);background:var(--accent-light)}
+.dp-dname{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-dthumb{width:40px;height:26px;border-radius:4px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)}
+.frames-row{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}
+.frame-img{width:58px;height:38px;border-radius:5px;object-fit:cover;border:1.5px solid var(--border);flex-shrink:0}
+.overlay{position:fixed;inset:0;background:rgba(20,30,60,.55);z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--bg2);border:1.5px solid var(--border2);border-radius:14px;width:420px;padding:26px;box-shadow:var(--shadow-lg);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-title{font-size:17px;font-weight:900}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.field input{width:100%;background:var(--bg3);border:1.5px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--sans);padding:11px 14px;font-size:14px;outline:none;transition:border .15s}
+.field input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(30,110,245,.1)}
+.color-picker{display:flex;gap:8px;flex-wrap:wrap}
+.cp{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:all .15s;border:3px solid transparent}
+.cp:hover,.cp.on{border-color:var(--text);transform:scale(1.15)}
+.mbtn{width:100%;padding:13px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--sans);transition:all .18s;margin-top:6px}
+.mbtn:hover{transform:translateY(-1px)}
+.empty{text-align:center;padding:60px 0}
+.ei{font-size:48px;margin-bottom:14px;opacity:.3}
+.et{font-size:16px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.es{font-size:13px;color:var(--text3)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="logo-block">
+      <div class="logo-mark">FC</div>
+      <div><div class="logo-name">FRAMECHECK</div><div class="logo-ver">直播电商视频查重平台 · 团队版</div></div>
+    </div>
+    <div class="nav-tabs">
+      <button class="ntab on" id="tab-lib" onclick="switchTab('lib')">📁 素材库</button>
+      <button class="ntab" id="tab-list" onclick="switchTab('list')">📋 全部素材</button>
+      <button class="ntab" id="tab-report" onclick="switchTab('report')">📅 每日数据</button>
+      <button class="ntab" id="tab-matrix" onclick="switchTab('matrix')">🔲 相似矩阵</button>
+    </div>
+    <div class="hdr-actions">
+      <div class="sync-badge" id="sync-badge">☁ 已同步</div>
+      <button class="hdr-btn" onclick="exportCSV()">⬇ 导出CSV</button>
+      <button class="hdr-btn danger" onclick="confirmClear()">🗑 清空</button>
+    </div>
+  </div>
+
+  <div class="kpi-bar">
+    <div class="kpi"><div class="kpi-icon" style="background:#e8f0fe">🎬</div><div><div><span class="kv" id="k-total" style="color:var(--accent)">0</span><span class="ku">条</span></div><div class="kl">视频总数</div></div></div>
+    <div class="kpi"><div class="kpi-icon" style="background:#f0ebff">👥</div><div><div><span class="kv" id="k-editors" style="color:var(--accent2)">0</span><span class="ku">人</span></div><div class="kl">剪辑师</div></div></div>
+    <div class="kpi"><div class="kpi-icon" style="background:#e6f7f2">📊</div><div><div><span class="kv" id="k-avg" style="color:var(--text3)">—</span><span class="ku">%</span></div><div class="kl">平均重复度</div></div></div>
+    <div class="kpi"><div class="kpi-icon" style="background:#fde8e7">🚨</div><div><div><span class="kv" id="k-high" style="color:var(--text3)">0</span><span class="ku">条</span></div><div class="kl">高度重复 ≥70%</div></div></div>
+    <div class="kpi"><div class="kpi-icon" style="background:#e6f7f2">✅</div><div><div><span class="kv" id="k-ok" style="color:var(--text3)">0</span><span class="ku">条</span></div><div class="kl">内容新颖</div></div></div>
+  </div>
+
+  <div class="progbar" id="prog">
+    <div class="pdot"></div><span id="prog-txt">处理中...</span>
+    <div class="ptrack"><div class="pfill" id="pfill" style="width:0%"></div></div>
+    <span class="ppct" id="ppct">0%</span>
+  </div>
+  <div class="batch-bar" id="batch-bar">
+    <span class="batch-info" id="batch-info">已选 0 条</span>
+    <div class="batch-sep"></div>
+    <button class="batch-btn del" onclick="batchDelete()">🗑 删除所选</button>
+    <select class="batch-move-sel" id="batch-move-sel"></select>
+    <button class="batch-btn move" onclick="batchMove()">↗ 转移剪辑师</button>
+    <div class="batch-sep"></div>
+    <button class="batch-btn cancel" onclick="clearSelection()">取消</button>
+  </div>
+
+  <div class="main">
+    <div class="content">
+      <div id="tab-content-lib">
+        <div class="lib-header">
+          <div class="lib-title">剪辑师素材库</div>
+          <button class="add-editor-btn" onclick="openEditorModal()">＋ 添加剪辑师</button>
+        </div>
+        <div class="editor-lib" id="editor-lib">
+          <div class="empty"><div class="ei">👥</div><div class="et">还没有剪辑师</div><div class="es">点击「添加剪辑师」开始</div></div>
+        </div>
+      </div>
+      <div id="tab-content-list" style="display:none">
+        <div class="toolbar">
+          <select class="tsel" id="sort-sel" onchange="renderList()"><option value="date">按上传时间</option><option value="dup">按重复度↓</option><option value="editor">按剪辑师</option></select>
+          <select class="tsel" id="filter-editor-sel" onchange="renderList()"><option value="">全部剪辑师</option></select>
+          <button class="filter-chip" id="chip-dup" onclick="toggleFilter('dup')">🚨 仅高度重复</button>
+          <button class="filter-chip" id="chip-today" onclick="toggleFilter('today')">📅 仅今日</button>
+          <div class="tc" id="cnt-lbl">共 0 条</div>
+        </div>
+        <div class="thead">
+          <div><input type="checkbox" id="select-all-cb" class="row-cb" onchange="toggleSelectAll(this.checked)"></div>
+          <div>封面</div><div>文件名</div><div>剪辑师</div><div>重复度</div><div>时长</div><div>大小</div><div>状态</div><div></div>
+        </div>
+        <div id="item-list"></div>
+      </div>
+      <div id="tab-content-report" style="display:none"><div id="report-content"></div></div>
+      <div id="tab-content-matrix" style="display:none">
+        <div class="mat-hint">颜色越红 = 画面越相似 · 越绿 = 差异越大 · 点击格子查看详情</div>
+        <div style="margin-bottom:12px"><select class="tsel" id="matrix-editor-sel" onchange="renderMatrix()"><option value="">全部视频</option></select></div>
+        <div class="mat-wrap"><div class="mat-grid" id="mat-grid"></div></div>
+      </div>
+    </div>
+    <div class="dpanel" id="dpanel" style="display:none"></div>
+  </div>
+</div>
+
+<div class="overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">添加剪辑师</div><button class="dp-close" onclick="closeModal()">×</button></div>
+    <div class="field"><label>姓名 / 工号</label><input id="m-name" placeholder="例：张小明 · E001"/></div>
+    <div class="field"><label>头像颜色</label><div class="color-picker" id="color-picker"></div></div>
+    <button class="mbtn" onclick="saveEditor()">确认添加</button>
+  </div>
+</div>
+
+<script>
+// ── Supabase ────────────────────────────────────────────────────────────────
+const SUPABASE_URL = 'https://orknpazomvybmngiaysp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_XCp70kZh89dgi4wyPxn2jw_ngrTGz_f';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── Constants ───────────────────────────────────────────────────────────────
+const FRAMES=5, HS=16;
+const COLORS=['#1e6ef5','#6c47f0','#0a9e6e','#d93025','#c47d00','#e8410a','#0097a7','#c2185b','#f57c00','#00796b'];
+let videos=[], editors=[], selId=null, curTab='lib', filterDup=false, filterToday=false;
+let selectedColor=COLORS[0], checkedIds=new Set();
+
+// ── Sync badge ──────────────────────────────────────────────────────────────
+function setSyncStatus(status, msg){
+  const el=document.getElementById('sync-badge');
+  el.className='sync-badge'+(status==='syncing'?' syncing':status==='error'?' error':'');
+  el.textContent={syncing:'⟳ 同步中...',error:'⚠ 同步失败',ok:'☁ 已同步'}[status]||msg;
+}
+
+// ── Supabase CRUD ───────────────────────────────────────────────────────────
+async function sbLoadAll(){
+  setSyncStatus('syncing');
+  try{
+    const [ev, ee] = await Promise.all([
+      sb.from('videos').select('*').order('ts',{ascending:false}),
+      sb.from('editors').select('*').order('created_at',{ascending:true})
+    ]);
+    if(ev.error) throw ev.error;
+    if(ee.error) throw ee.error;
+    videos = ev.data || [];
+    editors = ee.data || [];
+    // parse JSON fields
+    videos.forEach(v=>{
+      if(typeof v.hashes==='string') try{v.hashes=JSON.parse(v.hashes)}catch{v.hashes=[]}
+      if(typeof v.frames==='string') try{v.frames=JSON.parse(v.frames)}catch{v.frames=[]}
+      if(typeof v.duplicates==='string') try{v.duplicates=JSON.parse(v.duplicates)}catch{v.duplicates=[]}
+    });
+    computeSims();
+    setSyncStatus('ok');
+  }catch(e){
+    console.error(e);
+    setSyncStatus('error');
+  }
+}
+
+async function sbSaveVideo(item){
+  setSyncStatus('syncing');
+  const row={
+    id: item.id, name: item.name, size: item.size, dur: item.dur,
+    thumb: item.thumb, frames: JSON.stringify(item.frames||[]),
+    hashes: JSON.stringify(item.hashes||[]),
+    editor_id: item.editorId||null,
+    date: item.date, ts: item.ts,
+    duplicates: JSON.stringify(item.duplicates||[]),
+    max_sim: item.maxSim||0
+  };
+  const {error}=await sb.from('videos').upsert(row);
+  if(error){console.error(error);setSyncStatus('error')}
+  else setSyncStatus('ok');
+}
+
+async function sbDeleteVideo(id){
+  setSyncStatus('syncing');
+  const {error}=await sb.from('videos').delete().eq('id',id);
+  if(error){console.error(error);setSyncStatus('error')}
+  else setSyncStatus('ok');
+}
+
+async function sbSaveEditor(e){
+  setSyncStatus('syncing');
+  const {error}=await sb.from('editors').upsert({id:e.id,name:e.name,color:e.color});
+  if(error){console.error(error);setSyncStatus('error')}
+  else setSyncStatus('ok');
+}
+
+async function sbDeleteEditor(id){
+  setSyncStatus('syncing');
+  const {error}=await sb.from('editors').delete().eq('id',id);
+  if(error){console.error(error);setSyncStatus('error')}
+  else setSyncStatus('ok');
+}
+
+async function sbClearVideos(){
+  setSyncStatus('syncing');
+  const {error}=await sb.from('videos').delete().neq('id','00000000-0000-0000-0000-000000000000');
+  if(error){console.error(error);setSyncStatus('error')}
+  else setSyncStatus('ok');
+}
+
+// ── pHash ───────────────────────────────────────────────────────────────────
+function pHash(canvas){const c=document.createElement('canvas');c.width=HS;c.height=HS;c.getContext('2d').drawImage(canvas,0,0,HS,HS);const d=c.getContext('2d').getImageData(0,0,HS,HS).data;const g=[];for(let i=0;i<HS*HS;i++)g.push(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2]);const avg=g.reduce((a,b)=>a+b,0)/g.length;return g.map(v=>v>=avg?1:0)}
+function hashDist(h1,h2){let d=0;for(let i=0;i<h1.length;i++)if(h1[i]!==h2[i])d++;return d/h1.length}
+function simScore(h1,h2){if(!h1?.length||!h2?.length)return 0;let tot=0;for(const h of h1){let best=1;for(const hx of h2){const d=hashDist(h,hx);if(d<best)best=d}tot+=1-best}return Math.round(tot/h1.length*100)}
+
+// ── Frame extraction ────────────────────────────────────────────────────────
+function fileToDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(file)})}
+function extractFrames(file){return new Promise(async resolve=>{
+  let src;
+  try{src=URL.createObjectURL(file)}catch(e){try{src=await fileToDataURL(file)}catch(e2){resolve({hashes:[],thumbs:[],dur:0,thumb:null});return}}
+  const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.preload='auto';
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const hashes=[],thumbs=[];let dur=0;
+  function grab(){if(!vid.videoWidth||!vid.videoHeight)return false;canvas.width=vid.videoWidth;canvas.height=vid.videoHeight;ctx.drawImage(vid,0,0);const px=ctx.getImageData(0,0,8,8).data;if(!Array.from(px).filter((_,i)=>i%4<3).some(v=>v>10))return false;hashes.push(pHash(canvas));const th=document.createElement('canvas');th.width=120;th.height=Math.round(120*vid.videoHeight/vid.videoWidth);th.getContext('2d').drawImage(canvas,0,0,th.width,th.height);thumbs.push(th.toDataURL('image/jpeg',.72));return true}
+  function seekCapture(times,idx,done){if(idx>=times.length){done();return}vid.currentTime=times[idx];let w=0;const onS=()=>{vid.removeEventListener('seeked',onS);const ck=()=>{if(grab()){seekCapture(times,idx+1,done)}else{w+=50;if(w<3000)setTimeout(ck,80);else seekCapture(times,idx+1,done)}};setTimeout(ck,120)};vid.addEventListener('seeked',onS,{once:true})}
+  vid.addEventListener('loadeddata',()=>{dur=isFinite(vid.duration)?vid.duration:0;setTimeout(()=>{grab();if(!dur||dur<0.5){resolve({hashes,thumbs,dur,thumb:thumbs[0]||null});return}const times=[];for(let i=1;i<FRAMES;i++)times.push(dur*i/FRAMES);seekCapture(times,0,()=>{if(src.startsWith('blob:'))URL.revokeObjectURL(src);resolve({hashes,thumbs,dur,thumb:thumbs[0]||null})})},150)});
+  vid.addEventListener('error',()=>{if(src.startsWith('blob:')){fileToDataURL(file).then(b64=>{vid.src=b64;vid.load();vid.play().catch(()=>{})}).catch(()=>resolve({hashes:[],thumbs:[],dur:0,thumb:null}))}else resolve({hashes:[],thumbs:[],dur:0,thumb:null})});
+  vid.src=src;vid.load();vid.play().catch(()=>{});
+})}
+
+// ── Upload ──────────────────────────────────────────────────────────────────
+async function handleFilesForEditor(fileList,editorId){
+  const files=[...fileList].filter(f=>f.type.startsWith('video/')||/\.(mp4|mov|avi|mkv|webm|wmv|flv)$/i.test(f.name));
+  if(!files.length)return;showProg(true);
+  for(let i=0;i<files.length;i++){
+    const f=files[i];setProg(Math.round(i/files.length*85),`处理 ${i+1}/${files.length}：${f.name}`);
+    const {hashes,thumbs,dur,thumb}=await extractFrames(f);
+    const item={id:crypto.randomUUID(),name:f.name,size:f.size,dur,thumb,frames:thumbs,hashes,editorId,date:new Date().toLocaleDateString('zh-CN'),ts:Date.now(),duplicates:[],maxSim:0};
+    videos.push(item);
+    await sbSaveVideo(item);
+  }
+  setProg(92,'计算相似度...');await sleep(30);
+  computeSims();
+  // save updated sims
+  for(const v of videos) await sbSaveVideo(v);
+  setProg(100,'完成 ✓');await sleep(300);showProg(false);render();
+}
+
+function computeSims(){
+  for(let i=0;i<videos.length;i++){
+    const dups=videos.filter((_,j)=>j!==i).map(v2=>({id:v2.id,name:v2.name,sim:simScore(videos[i].hashes,v2.hashes),thumb:v2.thumb})).sort((a,b)=>b.sim-a.sim);
+    videos[i].duplicates=dups;
+    videos[i].maxSim=dups.length?dups[0].sim:0;
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtSize=b=>b<1048576?(b/1024).toFixed(0)+'KB':(b/1048576).toFixed(1)+'MB';
+const fmtDur=s=>{if(!s||!isFinite(s))return'—';const m=Math.floor(s/60),ss=Math.floor(s%60);return m?`${m}:${ss.toString().padStart(2,'0')}`:`${ss}s`};
+const dColor=v=>v>=70?'var(--red)':v>=40?'var(--yellow)':'var(--green)';
+const dBg=v=>v>=70?'var(--red-bg)':v>=40?'var(--yellow-bg)':'var(--green-bg)';
+const dLabel=v=>v>=70?'高度重复':v>=40?'部分重复':'内容新颖';
+function showProg(b){document.getElementById('prog').style.display=b?'flex':'none'}
+function setProg(p,t){document.getElementById('pfill').style.width=p+'%';document.getElementById('prog-txt').textContent=t;document.getElementById('ppct').textContent=p+'%'}
+function editorById(id){return editors.find(e=>e.id===id)}
+function editorName(id){return editorById(id)?.name||'未分配'}
+const todayStr=()=>new Date().toLocaleDateString('zh-CN');
+
+// ── Tab ──────────────────────────────────────────────────────────────────────
+function switchTab(t){curTab=t;['lib','list','report','matrix'].forEach(x=>{document.getElementById('tab-'+x).classList.toggle('on',x===t);document.getElementById('tab-content-'+x).style.display=x===t?'block':'none'});if(t==='list')renderList();if(t==='report')renderReport();if(t==='matrix'){updateMatrixSel();renderMatrix()}}
+
+// ── KPI ──────────────────────────────────────────────────────────────────────
+function updateKPI(){const n=videos.length;document.getElementById('k-total').textContent=n;document.getElementById('k-editors').textContent=editors.length;if(!n){['k-avg','k-high','k-ok'].forEach(id=>{document.getElementById(id).textContent='—';document.getElementById(id).style.color='var(--text3)'});return}const avg=Math.round(videos.reduce((s,v)=>s+v.maxSim,0)/n);const high=videos.filter(v=>v.maxSim>=70).length;const ok=videos.filter(v=>v.maxSim<40).length;const e=id=>document.getElementById(id);e('k-avg').textContent=avg+'%';e('k-avg').style.color=dColor(avg);e('k-high').textContent=high;e('k-high').style.color=high?'var(--red)':'var(--green)';e('k-ok').textContent=ok;e('k-ok').style.color='var(--green)'}
+
+// ── Library ──────────────────────────────────────────────────────────────────
+function renderLib(){const el=document.getElementById('editor-lib');if(!editors.length){el.innerHTML=`<div class="empty"><div class="ei">👥</div><div class="et">还没有剪辑师</div><div class="es">点击右上角「添加剪辑师」开始</div></div>`;return}el.innerHTML=editors.map(e=>{const evids=videos.filter(v=>v.editorId===e.id||v.editor_id===e.id);const n=evids.length,avgDup=n?Math.round(evids.reduce((s,v)=>s+v.maxSim,0)/n):0;const highDup=evids.filter(v=>v.maxSim>=70).length;const SHOW=8;const thumbsHtml=evids.length?`<div class="elib-thumbs">${evids.slice(0,SHOW).map(v=>{const isHigh=v.maxSim>=70;return`<div class="elib-thumb-wrap ${isHigh?'high-dup':''}" onclick="selItem('${v.id}')" title="${esc(v.name)}">${v.thumb?`<img class="elib-thumb-img" src="${v.thumb}">`:`<div class="elib-thumb-ph">🎬</div>`}<div class="elib-thumb-overlay"><div class="elib-thumb-sim">${v.maxSim}%</div></div></div>`}).join('')}${evids.length>SHOW?`<div class="elib-more" onclick="switchTab('list');setTimeout(()=>{document.getElementById('filter-editor-sel').value='${e.id}';renderList()},50)">+${evids.length-SHOW}</div>`:''}</div>`:`<div style="font-size:12px;color:var(--text3);padding:8px 12px 6px;text-align:center">暂无素材，从下方上传</div>`;return`<div class="elib-card" style="border-left:3px solid ${e.color}"><div class="elib-card-hdr"><div class="elib-avatar" style="background:${e.color}">${e.name[0].toUpperCase()}</div><div style="flex:1;min-width:0"><div class="elib-name">${esc(e.name)}</div><div class="elib-sub">${n} 条素材${n?` · 高重复 ${highDup} 条`:''}</div></div>${n?`<div class="elib-dup-badge" style="background:${dBg(avgDup)};color:${dColor(avgDup)}">${avgDup}%</div>`:''}<button class="elib-del" onclick="deleteEditor('${e.id}')">×</button></div>${thumbsHtml}<div style="margin:0 12px 12px"><div class="elib-upload" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="this.classList.remove('drag');event.preventDefault();handleFilesForEditor(event.dataTransfer.files,'${e.id}')" onclick="document.getElementById('eu-input-${e.id}').click()"><div class="eu-text"><strong>拖拽 / 点击上传</strong>到 <strong style="color:${e.color}">${esc(e.name)}</strong> 的素材库</div><input class="eu-input" id="eu-input-${e.id}" type="file" accept="video/*" multiple onchange="handleFilesForEditor(this.files,'${e.id}');this.value=''"></div></div></div>`}).join('')}
+
+// ── List ─────────────────────────────────────────────────────────────────────
+function toggleFilter(t){if(t==='dup'){filterDup=!filterDup;document.getElementById('chip-dup').classList.toggle('on',filterDup)}if(t==='today'){filterToday=!filterToday;document.getElementById('chip-today').classList.toggle('on',filterToday)}renderList()}
+function updateFilterSel(){const sel=document.getElementById('filter-editor-sel'),cur=sel.value;sel.innerHTML=`<option value="">全部剪辑师</option>`+editors.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');if(editors.find(e=>e.id===cur))sel.value=cur}
+function getEditorId(v){return v.editorId||v.editor_id||null}
+function renderList(){updateFilterSel();const ef=document.getElementById('filter-editor-sel').value;const sort=document.getElementById('sort-sel').value;let list=ef?videos.filter(v=>getEditorId(v)===ef):[...videos];if(filterDup)list=list.filter(v=>v.maxSim>=70);if(filterToday)list=list.filter(v=>v.date===todayStr());if(sort==='dup')list.sort((a,b)=>b.maxSim-a.maxSim);else if(sort==='editor')list.sort((a,b)=>editorName(getEditorId(a)).localeCompare(editorName(getEditorId(b))));else list.sort((a,b)=>b.ts-a.ts);document.getElementById('cnt-lbl').textContent=`共 ${list.length} 条`;const el=document.getElementById('item-list');if(!list.length){el.innerHTML=`<div class="empty"><div class="ei">🎬</div><div class="et">暂无素材</div></div>`;return}const groups={};list.forEach(v=>{if(!groups[v.date])groups[v.date]=[];groups[v.date].push(v)});el.innerHTML=Object.entries(groups).map(([date,items])=>{const dc=items.filter(v=>v.maxSim>=70).length;return`<div class="date-group"><div class="dg-header"><div class="dg-date">${date}</div><div class="dg-line"></div>${dc?`<div class="dg-dup-warn">⚠ ${dc} 条高度重复</div>`:''}<div class="dg-count">${items.length} 条</div></div>${items.map(v=>{const ec=editorById(getEditorId(v));const isHigh=v.maxSim>=70;const isCk=checkedIds.has(v.id);return`<div class="irow ${selId===v.id?'sel':''} ${isCk?'checked':''} ${isHigh&&!isCk?'high-dup-row':''}" onclick="handleRowClick(event,'${v.id}')"><input type="checkbox" class="row-cb" ${isCk?'checked':''} onclick="event.stopPropagation();toggleCheck('${v.id}',this.checked)">${v.thumb?`<img class="thumb ${isHigh?'flagged':''}" src="${v.thumb}">`:`<div class="thumb-ph">🎬</div>`}<div><div class="vt">${isHigh?'🚨 ':''}<span style="${isHigh?'color:var(--red)':''}">${esc(v.name)}</span></div><div class="vm">${fmtDur(v.dur)} · ${fmtSize(v.size)}</div></div><div>${ec?`<div class="editor-chip" style="background:${ec.color}18;color:${ec.color};border:1.5px solid ${ec.color}44">${ec.name[0].toUpperCase()} ${esc(ec.name)}</div>`:`<span style="font-size:12px;color:var(--text3)">未分配</span>`}</div><div><span class="sval" style="color:${dColor(v.maxSim)}">${v.maxSim}</span><span style="font-size:11px;color:var(--text3)">%</span></div><div style="font-size:12px;color:var(--text2)">${fmtDur(v.dur)}</div><div style="font-size:12px;color:var(--text2)">${fmtSize(v.size)}</div><div><div class="badge" style="background:${dBg(v.maxSim)};color:${dColor(v.maxSim)}">${dLabel(v.maxSim)}</div></div><div><button class="delbtn" onclick="event.stopPropagation();delItem('${v.id}')">×</button></div></div>`}).join('')}</div>`}).join('');updateSelectAll()}
+
+function handleRowClick(e,id){if(e.target.type==='checkbox')return;selItem(id)}
+function toggleCheck(id,checked){if(checked)checkedIds.add(id);else checkedIds.delete(id);updateBatchBar();renderList()}
+function toggleSelectAll(checked){const ef=document.getElementById('filter-editor-sel').value;let list=ef?videos.filter(v=>getEditorId(v)===ef):[...videos];if(filterDup)list=list.filter(v=>v.maxSim>=70);if(filterToday)list=list.filter(v=>v.date===todayStr());checkedIds=checked?new Set(list.map(v=>v.id)):new Set();updateBatchBar();renderList()}
+function updateSelectAll(){const cb=document.getElementById('select-all-cb');if(!cb)return;const ef=document.getElementById('filter-editor-sel')?.value||'';let list=ef?videos.filter(v=>getEditorId(v)===ef):[...videos];if(filterDup)list=list.filter(v=>v.maxSim>=70);const vis=list.map(v=>v.id);if(!vis.length){cb.checked=false;cb.indeterminate=false;return}const ck=vis.filter(id=>checkedIds.has(id)).length;cb.checked=ck===vis.length;cb.indeterminate=ck>0&&ck<vis.length}
+function updateBatchBar(){const n=checkedIds.size;document.getElementById('batch-bar').style.display=n>0?'flex':'none';document.getElementById('batch-info').textContent=`已选 ${n} 条`;document.getElementById('batch-move-sel').innerHTML=`<option value="">— 转移到 —</option>`+editors.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}
+function clearSelection(){checkedIds=new Set();updateBatchBar();renderList();const cb=document.getElementById('select-all-cb');if(cb){cb.checked=false;cb.indeterminate=false}}
+async function batchDelete(){if(!checkedIds.size)return;if(!confirm(`确认删除所选 ${checkedIds.size} 条？`))return;const ids=[...checkedIds];for(const id of ids){await sbDeleteVideo(id);videos=videos.filter(v=>v.id!==id)}if(ids.includes(selId))closeDetail();checkedIds=new Set();computeSims();for(const v of videos)await sbSaveVideo(v);updateBatchBar();render()}
+async function batchMove(){const eid=document.getElementById('batch-move-sel').value;if(!eid||!checkedIds.size)return;const ids=[...checkedIds];for(const id of ids){const v=videos.find(x=>x.id===id);if(v){v.editorId=eid;v.editor_id=eid;await sbSaveVideo(v)}}checkedIds=new Set();updateBatchBar();render()}
+
+// ── Report ───────────────────────────────────────────────────────────────────
+function renderReport(){
+  const allDates=[...new Set(videos.map(v=>v.date))].sort((a,b)=>{const pa=a.split('/'),pb=b.split('/');return new Date(pb[0],pb[1]-1,pb[2])-new Date(pa[0],pa[1]-1,pa[2])});
+  const today=todayStr();
+  const last14=allDates.slice(0,14).reverse();
+  const trendData=last14.map(d=>{const dv=videos.filter(v=>v.date===d);const avgDup=dv.length?Math.round(dv.reduce((s,v)=>s+v.maxSim,0)/dv.length):0;return{date:d,count:dv.length,avgDup}});
+  const maxCount=Math.max(...trendData.map(t=>t.count),1);
+  const selDate=window._reportSelDate||(allDates[0]||today);
+  window._reportSelDate=selDate;
+  const tv=videos.filter(v=>v.date===selDate);
+  const avgDup=tv.length?Math.round(tv.reduce((s,v)=>s+v.maxSim,0)/tv.length):0;
+  const highDup=tv.filter(v=>v.maxSim>=70);
+  const eStats=editors.map(e=>{const ev=tv.filter(v=>getEditorId(v)===e.id);const avg=ev.length?Math.round(ev.reduce((s,v)=>s+v.maxSim,0)/ev.length):0;return{...e,count:ev.length,avg,high:ev.filter(v=>v.maxSim>=70).length}}).filter(e=>e.count>0).sort((a,b)=>b.count-a.count);
+  document.getElementById('report-content').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div style="font-size:18px;font-weight:900">每日数据</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${allDates.length===0?'<span style="font-size:13px;color:var(--text3)">暂无数据</span>':allDates.map(d=>`<button onclick="window._reportSelDate='${d}';renderReport()" style="padding:5px 14px;border-radius:20px;border:1.5px solid ${d===selDate?'var(--accent)':'var(--border2)'};background:${d===selDate?'var(--accent-light)':'#fff'};color:${d===selDate?'var(--accent)':'var(--text2)'};font-size:12px;font-weight:${d===selDate?'700':'500'};cursor:pointer;font-family:var(--sans);white-space:nowrap">${d===today?'📅 今日':d}<span style="margin-left:4px;background:${d===selDate?'var(--accent)':'var(--bg4)'};color:${d===selDate?'#fff':'var(--text3)'};padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700">${videos.filter(v=>v.date===d).length}</span></button>`).join('')}
+      </div>
+    </div>
+    <div class="rcard full" style="margin-bottom:16px">
+      <div class="rcard-title">近 ${last14.length} 日产出趋势 · 点击柱子切换日期</div>
+      <div style="display:flex;align-items:flex-end;gap:6px;height:72px;margin-top:10px">
+        ${trendData.map(t=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer" onclick="window._reportSelDate='${t.date}';renderReport()"><div style="width:100%;border-radius:3px 3px 0 0;min-height:3px;height:${Math.max(4,Math.round(t.count/maxCount*56))}px;background:${t.date===selDate?'var(--accent)':dColor(t.avgDup)};opacity:${t.date===selDate?1:.75};${t.date===selDate?'outline:2px solid var(--accent);outline-offset:1px':''}"></div><div style="font-size:8px;color:${t.date===selDate?'var(--accent)':'var(--text3)'};font-weight:${t.date===selDate?700:500};white-space:nowrap">${t.date.split('/').slice(1).join('/')}</div></div>`).join('')}
+      </div>
+      <div style="display:flex;gap:16px;margin-top:8px"><span style="font-size:11px;color:var(--green);font-weight:600">■ &lt;40% 新颖</span><span style="font-size:11px;color:var(--yellow);font-weight:600">■ 40-70% 部分重复</span><span style="font-size:11px;color:var(--red);font-weight:600">■ ≥70% 高度重复</span><span style="font-size:11px;color:var(--accent);font-weight:600">■ 当前日期</span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div style="font-size:15px;font-weight:800">${selDate===today?'今日':selDate} 详情</div></div>
+    ${tv.length===0?`<div class="empty"><div class="ei">📭</div><div class="et">该日暂无素材</div></div>`:`
+    <div class="report-grid">
+      <div class="rcard"><div class="rcard-title">当日产出</div><div class="rcard-big" style="color:var(--accent)">${tv.length}</div><div class="rcard-sub">条素材</div></div>
+      <div class="rcard"><div class="rcard-title">平均重复度</div><div class="rcard-big" style="color:${dColor(avgDup)}">${avgDup}%</div><div class="rcard-sub">${highDup.length} 条高度重复</div></div>
+      <div class="rcard"><div class="rcard-title">剪辑师产出</div>${eStats.length?eStats.map(e=>`<div class="editor-rank"><div class="er-avatar" style="background:${e.color}">${e.name[0].toUpperCase()}</div><div style="flex:1"><div class="er-name">${esc(e.name)}</div><div style="font-size:11px;color:var(--text3)">${e.count} 条 · 高重复 ${e.high} 条</div></div><div class="er-val" style="color:${dColor(e.avg)}">${e.avg}%</div></div>`).join(''):`<div style="font-size:13px;color:var(--text3);padding:12px 0;text-align:center">无剪辑师分配</div>`}</div>
+      <div class="rcard"><div class="rcard-title">🚨 高重复素材 <span style="color:var(--red)">${highDup.length} 条</span></div>${highDup.length?highDup.slice(0,5).map(v=>`<div class="dup-alert" onclick="selItem('${v.id}');switchTab('list')">${v.thumb?`<img class="da-thumb" src="${v.thumb}">`:`<div class="da-thumb-ph">🎬</div>`}<div class="da-name">${esc(v.name)}</div><div class="da-sim">${v.maxSim}%</div></div>`).join(''):`<div style="font-size:13px;color:var(--green);padding:12px 0;text-align:center;font-weight:600">✓ 无高重复素材</div>`}</div>
+      <div class="rcard full"><div class="rcard-title">当日全部素材缩略图</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${tv.sort((a,b)=>b.maxSim-a.maxSim).map(v=>`<div onclick="selItem('${v.id}')" title="${esc(v.name)}" style="cursor:pointer;border-radius:8px;overflow:hidden;position:relative;border:2px solid ${v.maxSim>=70?'var(--red)':v.maxSim>=40?'var(--yellow)':'var(--border)'};">${v.thumb?`<img src="${v.thumb}" style="width:90px;height:60px;object-fit:cover;display:block">`:`<div style="width:90px;height:60px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:20px">🎬</div>`}<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);padding:3px 6px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:9px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56px">${editorName(getEditorId(v)).slice(0,4)}</span><span style="font-size:10px;font-weight:900;color:${v.maxSim>=70?'#ff8a80':v.maxSim>=40?'#ffd54f':'#69f0ae'}">${v.maxSim}%</span></div></div>`).join('')}</div></div>
+    </div>`}`;
+}
+
+// ── Matrix ───────────────────────────────────────────────────────────────────
+function updateMatrixSel(){const sel=document.getElementById('matrix-editor-sel'),cur=sel.value;sel.innerHTML=`<option value="">全部视频</option>`+editors.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');if(editors.find(e=>e.id===cur))sel.value=cur}
+function renderMatrix(){const ef=document.getElementById('matrix-editor-sel').value;const list=ef?videos.filter(v=>getEditorId(v)===ef):videos;const el=document.getElementById('mat-grid');if(list.length<2){el.innerHTML=`<div style="font-size:13px;color:var(--text3);padding:40px 0;text-align:center">需要至少 2 条视频</div>`;return}el.style.gridTemplateColumns=`110px repeat(${list.length},66px)`;let h='<div></div>';list.forEach(v=>{h+=`<div class="mtop">${esc(v.name.slice(0,9))}</div>`});list.forEach((row,ri)=>{h+=`<div class="mleft">${esc(row.name.slice(0,10))}</div>`;list.forEach((col,ci)=>{const sim=ri===ci?100:(row.duplicates?.find(d=>d.id===col.id)?.sim||0);const isHigh=sim>=70&&ri!==ci;let bg,color;if(ri===ci){bg='var(--bg4)';color='var(--text3)'}else{bg=`rgb(${Math.round(sim*2.2)+50},${Math.round((100-sim)*1.8)+50},60)`;color='#fff'}h+=`<div class="mcell ${isHigh?'high-dup-cell':''}" style="background:${bg};color:${color}" onclick="selItem('${row.id}')">${ri===ci?'—':sim+'%'}</div>`})});el.innerHTML=h}
+
+// ── Detail Panel ─────────────────────────────────────────────────────────────
+function selItem(id){selId=id;if(curTab==='list')renderList();if(curTab==='lib')renderLib();showDetail(videos.find(v=>v.id===id))}
+function showDetail(v){
+  if(!v){document.getElementById('dpanel').style.display='none';return}
+  document.getElementById('dpanel').style.display='flex';
+  const ec=editorById(getEditorId(v));const dups=(v.duplicates||[]).filter(d=>d.sim>5).slice(0,5);const isHigh=v.maxSim>=70;
+  document.getElementById('dpanel').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between"><div class="dp-title">视频详情</div><button class="dp-close" onclick="closeDetail()">×</button></div>
+    ${v.thumb?`<img src="${v.thumb}" style="width:100%;border-radius:8px;border:${isHigh?'2px solid var(--red)':'1.5px solid var(--border)'}">`:'' }
+    ${isHigh?`<div style="background:var(--red-bg);border:1.5px solid #f5c6c3;border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);font-weight:600">🚨 画面高度重复，建议重新剪辑</div>`:''}
+    <div style="background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:14px">
+      <div style="font-size:13px;font-weight:700;word-break:break-all;color:${isHigh?'var(--red)':'var(--text)'};margin-bottom:8px">${esc(v.name)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        ${ec?`<div class="editor-chip" style="background:${ec.color}18;color:${ec.color};border:1.5px solid ${ec.color}44">${ec.name[0].toUpperCase()} ${esc(ec.name)}</div>`:''}
+        <span style="font-size:12px;color:var(--text3)">⏱ ${fmtDur(v.dur)}</span>
+        <span style="font-size:12px;color:var(--text3)">💾 ${fmtSize(v.size)}</span>
+        <span style="font-size:12px;color:var(--text3)">📅 ${v.date}</span>
+      </div>
+    </div>
+    <div class="dp-card">
+      <div class="dp-ct">最高画面重复度</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+        <div class="badge" style="background:${dBg(v.maxSim)};color:${dColor(v.maxSim)}">${dLabel(v.maxSim)}</div>
+        <div style="font-size:30px;font-weight:900;color:${dColor(v.maxSim)}">${v.maxSim}<span style="font-size:14px;color:var(--text3)">%</span></div>
+      </div>
+      <div class="btrack"><div class="bfill" style="width:${v.maxSim}%;background:${dColor(v.maxSim)}"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">基于 ${v.hashes?.length||0} 帧感知哈希对比</div>
+    </div>
+    ${v.frames?.length?`<div><div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">抽帧预览</div><div class="frames-row">${v.frames.map(f=>`<img class="frame-img" src="${f}">`).join('')}</div></div>`:''}
+    ${dups.length?`<div><div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">相似视频</div>${dups.map(d=>`<div class="dp-item" onclick="selItem('${d.id}')">${d.thumb?`<img class="dp-dthumb" src="${d.thumb}">`:`<div style="width:40px;height:26px;background:var(--bg4);border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center">🎬</div>`}<div class="dp-dname">${esc(d.name)}</div><div style="font-size:14px;font-weight:900;color:${dColor(d.sim)};min-width:36px;text-align:right">${d.sim}%</div></div>`).join('')}</div>`:''}
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px">更改归属剪辑师</div>
+      <select style="width:100%;background:#fff;border:1.5px solid var(--border2);border-radius:7px;color:var(--text);font-family:var(--sans);padding:9px 12px;font-size:13px;outline:none;cursor:pointer" onchange="assignEditor('${v.id}',this.value)">
+        <option value="">— 不指定 —</option>
+        ${editors.map(e=>`<option value="${e.id}" ${getEditorId(v)===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}
+      </select>
+    </div>`;
+}
+function closeDetail(){selId=null;document.getElementById('dpanel').style.display='none';if(curTab==='list')renderList()}
+async function assignEditor(vid,eid){const v=videos.find(x=>x.id===vid);if(!v)return;v.editorId=eid||null;v.editor_id=eid||null;await sbSaveVideo(v);render();showDetail(v)}
+async function delItem(id){await sbDeleteVideo(id);videos=videos.filter(v=>v.id!==id);if(selId===id)closeDetail();computeSims();for(const v of videos)await sbSaveVideo(v);render()}
+async function deleteEditor(id){if(!confirm('删除剪辑师后其素材将变为未分配，确认？'))return;await sbDeleteEditor(id);editors=editors.filter(e=>e.id!==id);videos.filter(v=>getEditorId(v)===id).forEach(v=>{v.editorId=null;v.editor_id=null});for(const v of videos.filter(v=>!getEditorId(v)))await sbSaveVideo(v);render()}
+async function confirmClear(){if(!confirm('确认清空所有视频数据？此操作不可撤销。'))return;await sbClearVideos();videos=[];selId=null;checkedIds=new Set();closeDetail();updateBatchBar();render()}
+function openEditorModal(){document.getElementById('m-name').value='';selectedColor=COLORS[editors.length%COLORS.length];document.getElementById('color-picker').innerHTML=COLORS.map(c=>`<div class="cp ${c===selectedColor?'on':''}" style="background:${c}" onclick="pickColor('${c}',this)"></div>`).join('');document.getElementById('modal').style.display='flex';setTimeout(()=>document.getElementById('m-name').focus(),80)}
+function pickColor(c,el){selectedColor=c;document.querySelectorAll('.cp').forEach(e=>e.classList.remove('on'));el.classList.add('on')}
+function closeModal(){document.getElementById('modal').style.display='none'}
+async function saveEditor(){const name=document.getElementById('m-name').value.trim();if(!name)return;const e={id:crypto.randomUUID(),name,color:selectedColor};editors.push(e);await sbSaveEditor(e);closeModal();render()}
+function exportCSV(){if(!videos.length){alert('暂无数据');return}const rows=[['文件名','剪辑师','日期','时长(s)','大小(MB)','最高重复度%','状态']];videos.forEach(v=>rows.push([v.name,editorName(getEditorId(v)),v.date,v.dur?v.dur.toFixed(1):'—',(v.size/1048576).toFixed(2),v.maxSim,dLabel(v.maxSim)]));const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`查重报告_${todayStr().replace(/\//g,'-')}.csv`;a.click()}
+function render(){updateKPI();renderLib();if(curTab==='list')renderList();if(curTab==='report')renderReport();if(curTab==='matrix'){updateMatrixSel();renderMatrix()}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();closeModal();clearSelection()}});
+
+// ── Real-time sync ────────────────────────────────────────────────────────────
+function setupRealtime(){
+  sb.channel('db-changes')
+    .on('postgres_changes',{event:'*',schema:'public',table:'videos'},()=>{sbLoadAll().then(render)})
+    .on('postgres_changes',{event:'*',schema:'public',table:'editors'},()=>{sbLoadAll().then(render)})
+    .subscribe();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init(){
+  await sbLoadAll();
+  render();
+  setupRealtime();
+}
+init();
+</script>
+</body>
+</html>
